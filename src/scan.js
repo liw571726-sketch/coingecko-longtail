@@ -23,6 +23,7 @@ export async function runScan() {
   // Public mode: the free onchain quota is tiny (a couple of calls per short
   // window, enforced as 401 — observed live). Fetch sequentially with a gap;
   // Pro mode can run the three lists in parallel.
+  const isPro = api.mode === 'pro';
   let trending = [], fresh = [], mega = [];
   if (isPro) {
     [trending, fresh, mega] = await Promise.all([

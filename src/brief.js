@@ -6,6 +6,7 @@ import { ATTRIBUTION } from './config.js';
 
 const fmtUsd = (n) => {
   if (typeof n !== 'number' || !Number.isFinite(n)) return 'n/a';
+  if (n === 0) return '$0';
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000) return `$${(n / 1_000).toFixed(1)}k`;
   if (n >= 1) return `$${n.toFixed(2)}`;
@@ -16,6 +17,7 @@ const fmtPct = (n) => (typeof n === 'number' && Number.isFinite(n) ? `${n >= 0 ?
 
 const fmtPrice = (n) => {
   if (typeof n !== 'number' || !Number.isFinite(n)) return 'n/a';
+  if (n === 0) return '$0';
   if (n >= 1) return `$${n.toFixed(4)}`;
   return `$${n.toExponential(2)}`;
 };
