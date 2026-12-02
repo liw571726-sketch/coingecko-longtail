@@ -1,0 +1,11 @@
+{
+  "name": "longtail-watch",
+  "version": "0.1.0",
+  "description": "Solana long-tail anomaly monitor agent — Superteam + CoinGecko Long Tail hackathon, AI agents track",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "scan": "node src/scan.js"
+  },
+  "license": "MIT"
+}
