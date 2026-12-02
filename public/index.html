@@ -1,1 +1,124 @@
-<!-- TODO: dashboard — implemented by the build agent -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longtail Watch — Solana long-tail anomaly monitor</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --text:#e8eaf0; --muted:#9aa3b2; --accent:#4ade80; --warn:#fbbf24; --bad:#f87171; --border:#262b36; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 24px; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; gap:12px; align-items:baseline; justify-content:space-between; }
+  h1 { margin:0; font-size:22px; }
+  h1 span { color:var(--accent); }
+  .sub { color:var(--muted); font-size:14px; max-width:720px; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; border:1px solid var(--border); font-size:12px; color:var(--muted); }
+  .pill b { color:var(--text); }
+  main { padding:20px 24px 40px; max-width:1100px; margin:0 auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  tr.alert { cursor:pointer; }
+  tr.alert:hover { background:#1c2029; }
+  .score { font-weight:700; font-size:16px; }
+  .score.high { color:var(--bad); } .score.med { color:var(--warn); } .score.low { color:var(--accent); }
+  .up { color:var(--accent); } .down { color:var(--bad); }
+  .brief { display:none; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin:12px 0; }
+  .brief.open { display:block; }
+  .brief h3 { margin:0 0 8px; font-size:16px; }
+  .brief p { margin:8px 0; color:#d5dae3; line-height:1.5; }
+  .brief ul { margin:8px 0; padding-left:20px; line-height:1.6; }
+  .brief .flags { color:var(--warn); }
+  .brief .ctx { color:var(--muted); font-size:13px; }
+  footer { padding:16px 24px; border-top:1px solid var(--border); color:var(--muted); font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .empty { color:var(--muted); padding:24px 0; }
+  .num { font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Longtail Watch <span>· Solana long-tail anomalies</span></h1>
+    <p class="sub">Systematic scan of new + trending Solana pools: volume, price, liquidity and trader anomalies, scored 0–100 and ranked. Click a row for the research brief. No chat, no guesses — every number comes from the live API.</p>
+  </div>
+  <div id="status"></div>
+</header>
+<main>
+  <div id="feed"></div>
+  <div id="detail"></div>
+</main>
+<footer>
+  <span>Data by CoinGecko API</span>
+  <span id="meta"></span>
+</footer>
+<script>
+const fmtUsd = (n) => {
+  if (n == null || !isFinite(n)) return 'n/a';
+  if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'k';
+  if (n >= 1) return '$' + n.toFixed(2);
+  return '$' + n.toExponential(2);
+};
+const fmtPct = (n) => (n == null || !isFinite(n) ? 'n/a' : (n >= 0 ? '+' : '') + n.toFixed(1) + '%');
+const pctCls = (n) => (n == null ? '' : n >= 0 ? 'up' : 'down');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function load() {
+  const [st, al] = await Promise.all([
+    fetch('/api/status').then((r) => r.json()),
+    fetch('/api/alerts').then((r) => r.json()),
+  ]);
+  document.getElementById('status').innerHTML =
+    `<span class="pill">API mode: <b>${esc(st.mode)}</b></span> ` +
+    `<span class="pill">limit <b>${esc(st.rateLimitPerMin)}/min</b></span> ` +
+    `<span class="pill">last scan: <b>${esc(st.lastScan ? new Date(st.lastScan).toLocaleString() : 'never')}</b></span>`;
+  document.getElementById('meta').textContent =
+    `Universe ${al.universeSize ?? 0} pools · ${al.alerts.length} alerts · scanned ${al.scanned ?? 0} pools · ${st.attribution}`;
+
+  const feed = document.getElementById('feed');
+  if (!al.alerts.length) {
+    feed.innerHTML = `<p class="empty">No anomalies scored ≥ 40 in the latest scan — the market is quiet, or the scan has not run yet. Run <code>npm run scan</code> to refresh. Data by CoinGecko API.</p>`;
+    return;
+  }
+  const rows = al.alerts.map((a, i) => {
+    const p = a.pool, pc = p.priceChangePct || {}, v = p.volumeUsd || {};
+    const cls = a.score >= 70 ? 'high' : a.score >= 55 ? 'med' : 'low';
+    return `<tr class="alert" data-i="${i}">
+      <td class="num"><span class="score ${cls}">${a.score}</span>/100</td>
+      <td><b>${esc(p.name)}</b><br><span style="color:var(--muted)">${esc(p.dex || '')} · ${esc(p.source || '')}</span></td>
+      <td class="num">${fmtUsd(p.priceUsd)}</td>
+      <td class="num ${pctCls(pc.h24)}">${fmtPct(pc.h24)}</td>
+      <td class="num">${fmtUsd(v.h1)}</td>
+      <td class="num">${fmtUsd(v.h24)}</td>
+      <td class="num">${fmtUsd(p.reserveUsd)}</td>
+      <td>${esc(a.brief.headline)}</td>
+    </tr>`;
+  }).join('');
+  feed.innerHTML = `<table>
+    <thead><tr><th>Score</th><th>Pool</th><th>Price</th><th>24h</th><th>1h vol</th><th>24h vol</th><th>Liquidity</th><th>Top signal</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <p style="color:var(--muted);font-size:13px">Scores ≥ 40 alert. Click a row for the full research brief. Data by CoinGecko API.</p>`;
+
+  feed.querySelectorAll('tr.alert').forEach((tr) => tr.addEventListener('click', () => showBrief(al.alerts[+tr.dataset.i])));
+}
+
+function showBrief(a) {
+  const b = a.brief, p = a.pool;
+  document.getElementById('detail').innerHTML = `<div class="brief open">
+    <h3>${esc(b.title)}</h3>
+    <p><b>What moved:</b> ${esc(b.what)}</p>
+    <p><b>Numbers:</b></p>
+    <ul>${b.moves.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+    <p><b>Why it flagged:</b></p>
+    <ul>${b.why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+    ${b.riskFlags.length ? `<p><b>Risk flags:</b></p><ul class="flags">${b.riskFlags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '<p>No specific risk flags fired.</p>'}
+    <p class="ctx">${esc(b.context)} Pool: <code>${esc(p.address)}</code> · Created: ${esc(p.poolCreatedAt || 'n/a')} · Live price check: ${a.pool.livePriceUsd != null ? fmtUsd(a.pool.livePriceUsd) + ' (' + fmtPct(a.pool.liveH24ChangePct) + ' 24h)' : 'n/a'}</p>
+    <p class="ctx">Data by CoinGecko API · Detected ${esc(a.detectedAt)}</p>
+  </div>`;
+  document.getElementById('detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+load().catch((e) => { document.getElementById('feed').innerHTML = `<p class="empty">Failed to load alerts: ${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>

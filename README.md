@@ -11,6 +11,21 @@ Runs on **live data**. Built first against the public CoinGecko API (no key,
 rate-limited); a Pro/Analyst key plugs in via `COINGECKO_API_KEY` when it
 arrives. No key is ever committed — see `env.example`.
 
+## API notes (verified live 2026-12-02)
+
+- Public host (`api.coingecko.com`): `trending_pools` and `new_pools` work
+  without a key, but the free onchain quota is tiny — a couple of calls in a
+  short window, then the API answers 401 and recovers after ~60–90s. The
+  client handles this: public-mode scans fetch sequentially with a 20s gap
+  and retry 401s with a long backoff. Recommended scan interval in public
+  mode: every 5+ minutes.
+- `megafilter` and `simple/token_price` return 401 without a key — they are
+  Pro-only and are skipped in public mode (the client still implements them;
+  they were verified working through the Pro API).
+- Pro host (`pro-api.coingecko.com` + `x-cg-pro-api-key`): all five endpoints
+  verified — trending, new, megafilter (`networks=solana`), pool detail,
+  batched token price. Pro mode scans in parallel with the full universe.
+
 ## Run
 
 ```bash
