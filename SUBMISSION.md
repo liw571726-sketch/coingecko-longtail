@@ -19,8 +19,11 @@ scan → spot → brief → alert alpha-hunting loop.
 - `src/server.js` + `public/index.html` — dashboard + JSON API.
 - Public mode works keyless (rate-limited, sequential fetch + 401 backoff);
   Pro mode plugs in via `COINGECKO_API_KEY` in `.env` (never committed).
-- Last scan on record: 2026-12-04, 40 pools (20 trending + 20 new),
-  4 alerts with briefs, public mode. Data by CoinGecko API.
+- Last scan on record: 2026-12-13, 47 pools (20 trending + 20 new +
+  20 megafilter, deduped), 6 alerts with briefs, Pro mode. Top alert:
+  Punch / SOL, score 75 (1h volume $515.7k, 11.9x 24h hourly average).
+  Data by CoinGecko API.
+- Repo: https://github.com/liw571726-sketch/coingecko-longtail
 
 ## Run
 ```bash
@@ -30,8 +33,8 @@ npm start             # dashboard at http://localhost:3000
 ```
 
 ## Still to do before submitting (checklist)
-- [ ] Push repo to GitHub (currently local only, no remote) — needs owner's OK
-- [ ] Set Pro key locally in `.env` (owner does this himself; never in chat)
-- [ ] Fresh Pro scan so demo numbers are current (last scan was Dec 4, public mode)
+- [x] Push repo to GitHub — https://github.com/liw571726-sketch/coingecko-longtail
+- [x] Pro key used via secure vault connector (never in chat or repo)
+- [x] Fresh Pro scan 2026-12-13: 47 pools, 6 alerts
 - [ ] Dashboard screenshot(s) for the submission form
 - [ ] Submit on Superteam Earn + KYC (owner's steps)
