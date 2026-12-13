@@ -36,5 +36,5 @@ npm start             # dashboard at http://localhost:3000
 - [x] Push repo to GitHub — https://github.com/liw571726-sketch/coingecko-longtail
 - [x] Pro key used via secure vault connector (never in chat or repo)
 - [x] Fresh Pro scan 2026-12-13: 47 pools, 6 alerts
-- [ ] Dashboard screenshot(s) for the submission form
-- [ ] Submit on Superteam Earn + KYC (owner's steps)
+- [x] Demo video (45s) posted on X: https://x.com/weili66688/status/2132143370428686813
+- [x] Submitted on Superteam Earn 2026-12-14 00:03 CST (profile weili66688); winners announced 2026-12-22. KYC only if prize won.
