@@ -11,6 +11,13 @@ Runs on **live data**. Built first against the public CoinGecko API (no key,
 rate-limited); a Pro/Analyst key plugs in via `COINGECKO_API_KEY` when it
 arrives. No key is ever committed — see `env.example`.
 
+## Sample output
+
+No API key handy? [SAMPLE_OUTPUT.md](SAMPLE_OUTPUT.md) is the real output of a
+Pro-mode scan on 2026-12-13: 47 Solana pools scanned, 6 scored anomaly alerts
+with research briefs (top alert: Punch / SOL, score 75 — 1h volume $515.7k,
+11.9x its 24h hourly average).
+
 ## API notes (verified live 2026-12-02)
 
 - Public host (`api.coingecko.com`): `trending_pools` and `new_pools` work
